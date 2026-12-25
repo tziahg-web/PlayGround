@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>DOOMWOOD ESTATES</title>
+  <style>
+    :* { box-sizing: border-box; }
+    :root { --ink:#f4edcf; --paper:#16120f; --lime:#badc58; --blood:#c93a28; --panel:#282019; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#090807; color:var(--ink); font-family:"Courier New",monospace; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:auto; }
+    #grain { position:absolute; inset:0; pointer-events:none; opacity:.13; z-index:2; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); }
+    .hud { position:absolute; z-index:5; pointer-events:none; text-shadow:2px 2px 0 #000; }
+    #topbar { left:22px; right:22px; top:18px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .brand { font-family:Impact,"Arial Black",sans-serif; letter-spacing:2px; line-height:.82; font-size:26px; transform:rotate(-1deg); }
+    .brand small { display:block; color:#c3bc9c; font:700 9px "Courier New"; letter-spacing:5px; margin-top:8px; }
+    #clock { border:2px solid #eee6c8; background:#15110d; padding:8px 10px 7px; font-size:18px; font-weight:900; }
+    #bottom { left:22px; right:22px; bottom:16px; display:flex; align-items:flex-end; justify-content:space-between; }
+    #status { width:min(420px,58vw); }
+    #task { border-left:5px solid var(--lime); background:rgba(18,15,12,.88); padding:9px 12px; margin-bottom:8px; font-size:12px; }
+    #bars { display:grid; gap:6px; }
+    .bar { display:flex; align-items:center; gap:8px; font-size:11px; font-weight:bold; }
+    .track { width:150px; height:12px; border:2px solid #eee6c8; background:#271a14; }
+    .fill { height:100%; transition:width .25s; }
+    #healthFill { background:var(--blood); } #ammoFill { background:#d9b83d; }
+    #weapon { text-align:right; }
+    #weaponName { font:900 28px Impact,"Arial Black",sans-serif; letter-spacing:1px; }
+    #ammoNum { font-size:38px; color:#e7d69e; }
+    #crosshair { position:absolute; z-index:4; left:50%; top:50%; width:16px; height:16px; transform:translate(-50%,-50%); pointer-events:none; }
+    #crosshair:before,#crosshair:after { content:""; position:absolute; background:#f7efd0; box-shadow:0 0 3px #000; }
+    #crosshair:before { left:7px; top:0; width:2px; height:16px; } #crosshair:after { left:0; top:7px; width:16px; height:2px; }
+    #prompt { position:absolute; z-index:6; left:50%; bottom:120px; transform:translateX(-50%); background:#15110d; border:2px solid #eee6c8; padding:9px 14px; display:none; font-weight:bold; font-size:12px; }
+    #dialog { position:absolute; z-index:8; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px,calc(100vw - 32px)); background:#efe5c3; color:#211913; border:5px solid #211913; box-shadow:8px 8px 0 rgba(0,0,0,.55); padding:18px; display:none; }
+    #dialog h2 { margin:0 0 8px; font-family:Impact,"Arial Black",sans-serif; letter-spacing:2px; }
+    #dialog p { margin:7px 0 13px; font-size:13px; line-height:1.45; }
+    #dialog button { border:3px solid #211913; background:#c93a28; color:#fff4d2; font:900 13px "Courier New"; padding:9px 12px; cursor:pointer; }
+    #start { position:absolute; z-index:20; inset:0; background:radial-gradient(circle at 50% 43%,rgba(139,90,57,.28),transparent 24%),linear-gradient(135deg,#17120e,#080706); display:flex; align-items:center; justify-content:center; }
+    .cover { text-align:center; width:min(680px,calc(100vw - 36px)); }
+    .eyebrow { color:#c9bd91; letter-spacing:8px; font-size:11px; margin-bottom:14px; }
+    .cover h1 { margin:0; color:#f0e8c8; font:900 clamp(56px,10vw,110px)/.75 Impact,"Arial Black",sans-serif; letter-spacing:-3px; text-shadow:5px 5px 0 #9a2d20,9px 9px 0 #17120e; }
+    .cover h1 span { display:block; color:#ba442f; margin-top:20px; }
+    .cover p { width:min(480px,90%); margin:24px auto; font-size:13px; line-height:1.7; }
+    #startBtn { background:#d8c98f; color:#1a1511; border:0; border-bottom:7px solid #8b7d53; padding:16px 24px 12px; font:900 18px "Courier New"; letter-spacing:2px; cursor:pointer; }
+    #keys { margin-top:18px; color:#aaa184; font-size:10px; letter-spacing:1px; }
+    #damage { position:absolute; z-index:7; inset:0; pointer-events:none; opacity:0; background:radial-gradient(circle,transparent 45%,rgba(170,20,10,.75)); transition:opacity .12s; }
+    #touch { display:none; position:absolute; z-index:10; inset:0; pointer-events:none; }
+    .stick { position:absolute; left:18px; bottom:90px; width:120px; height:120px; border:2px solid rgba(238,230,200,.32); border-radius:50%; pointer-events:auto; }
+    .stick:after { content:""; position:absolute; width:44px; height:44px; left:38px; top:38px; border-radius:50%; background:rgba(238,230,200,.25); }
+    #fireTouch { right:22px; bottom:92px; left:auto; width:82px; height:82px; background:rgba(201,58,40,.22); display:flex; align-items:center; justify-content:center; font-weight:bold; }
+    @media (pointer:coarse) { #touch { display:block; } #bottom { bottom:8px; } #weapon { display:none; } #status { width:58vw; } .track { width:90px; } }
+    @media (max-width:600px) { #topbar { left:12px; right:12px; } .brand { font-size:19px; } #clock { font-size:14px; } #bottom { left:12px; } #task { font-size:10px; } #crosshair { top:44%; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas><div id="grain"></div><div id="damage"></div><div id="crosshair"></div>
+  <div id="topbar" class="hud"><div class="brand">DOOMWOOD<small>ESTATES · 1996</small></div><div id="clock">SAT 10:24 PM</div></div>
+  <div id="bottom" class="hud"><div id="status"><div id="task">Find the cursed key in the first house</div><div id="bars"><div class="bar">MOOD <div class="track"><div id="healthFill" class="fill" style="width:100%"></div></div></div><div class="bar">SHELLS <div class="track"><div id="ammoFill" class="fill" style="width:100%"></div></div></div></div></div><div id="weapon"><div id="weaponName">BUZZ-SAW PUMP</div><div id="ammoNum">12</div></div></div>
+  <div id="prompt">[ E ] ENTER HOUSE</div>
+  <div id="dialog"><h2 id="dialogTitle">PROPERTY ALERT</h2><p id="dialogText"></p><button id="dialogBtn">CONTINUE</button></div>
+  <div id="touch"><div class="stick" id="moveTouch"></div><div class="stick" id="fireTouch">FIRE</div></div>
+  <div id="start"><div class="cover"><div class="eyebrow">WELCOME TO THE BLOCK</div><h1>DOOMWOOD<span>ESTATES</span></h1><p>Every house is a level. Every neighbor is hungry.<br>Clear the cul-de-sac and keep the family album alive.</p><button id="startBtn">ENTER THE NEIGHBORHOOD</button><div id="keys">WASD / ARROWS · MOUSE · CLICK TO FIRE · E TO INTERACT</div></div></div>
+<script>
+(() => {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr,started=false,mouseLocked=false,last=0,ammo=12,health=100,score=0,time=10.24;
+const player={x:-1.8,y:-8.2,a:0.2,r:.18};
+const keys={};
+let mode='neighborhood',level=0,dialog=null;
+const houses=[
+ {x:-6,y:-5,c:'#9d9b78',door:'#4d3325',name:'404 LAMENT LN',color:'#d0a84f'},
+ {x:1,y:-6,c:'#a84f3d',door:'#30231e',name:'666 SINNER CT',color:'#b84b35'},
+ {x:7,y:-2,c:'#6f8a75',door:'#47342b',name:'13 BLOODTREE DR',color:'#71926a'},
+ {x:-5,y:4,c:'#7d6b88',door:'#33283d',name:'808 NIGHTMARE WAY',color:'#817091'},
+ {x:4,y:5,c:'#9a8058',door:'#493929',name:'1 BAD END AVE',color:'#b49a67'}
+];
+let enemies=[],pickups=[];
+function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function resetLevel(n){level=n;mode='house';player.x=0;player.y=7.2;player.a=-Math.PI/2;enemies=[];pickups=[];const k=3+n;for(let i=0;i<k;i++){let ex=((i*3.7)%11)-5.5,ey=((i*2.1)%10)-4.5; enemies.push({x:ex,y:ey,hp:2,s:0,t:i%2?'neighbor':'gimp'})} pickups.push({x:-5,y:-6,type:'key',got:false}); if(n>0)pickups.push({x:5,y:-5,type:'ammo',got:false}); document.getElementById('task').textContent='Clear '+houses[n].name+' · find the cursed key';}
+function resetNeighborhood(){mode='neighborhood';player.x=-1.8;player.y=-8.2;player.a=.2;document.getElementById('task').textContent=level<4?'Find the cursed key in the next house':'All houses cleared — the block is yours';}
+function close(a,b,r=.3){return Math.hypot(a.x-b.x,a.y-b.y)<r}
+function boxHit(x,y){if(mode==='neighborhood')return x<-10||x>10||y<-9.5||y>9.5||Math.abs(x)>9.2&&Math.abs(y)>8.2; if(x<-7||x>7||y<-7||y>7)return true;
+for(const e of enemies)if(Math.abs(x-e.x)<.42&&Math.abs(y-e.y)<.42)return true;return false}
+function move(dt){let dx=0,dy=0;if(keys.KeyW||keys.ArrowUp)dy=1;if(keys.KeyS||keys.ArrowDown)dy=-1;if(keys.KeyA||keys.ArrowLeft)dx=-1;if(keys.KeyD||keys.ArrowRight)dx=1;
+if(mouseLocked){ }else if(dx||dy){/* no strafe-only in keyboard mode */}
+let speed=dt*2.25; if(dx||dy){let ang=Math.atan2(dy,dx)-Math.PI/2+player.a;dx=Math.cos(ang)*speed;dy=Math.sin(ang)*speed;if(!boxHit(player.x+dx,player.y))player.x+=dx;if(!boxHit(player.x,player.y+dy))player.y+=dy}
+if(keys.ArrowLeft)player.a-=dt*1.7;if(keys.ArrowRight)player.a+=dt*1.7}
+function shoot(){if(ammo<=0)return;ammo--;for(const e of enemies){let dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)-player.a;while(ang>Math.PI)ang-=Math.PI*2;while(ang<-Math.PI)ang+=Math.PI*2;if(d<3.6&&Math.abs(ang)<.16){e.hp--;if(e.hp<=0)e.dead=true}}}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Space')shoot()});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('mousedown',e=>{if(started&&e.target===canvas){if(!mouseLocked)canvas.requestPointerLock();else shoot()}});addEventListener('mousemove',e=>{if(mouseLocked)player.a+=e.movementX*.0022});document.exitPointerLock=()=>{};
+document.addEventListener('pointerlockchange',()=>mouseLocked=(document.pointerLockElement===canvas));
+function interact(){if(mode==='neighborhood'){for(let i=0;i<houses.length;i++){let h=houses[i];if(Math.hypot(player.x-h.x,player.y-h.y)<2.5){resetLevel(i);return}}}else{for(const p of pickups)if(!p.got&&Math.hypot(player.x-p.x,player.y-p.y)<1){p.got=true;if(p.type==='key'){showDialog('CURSED KEY ACQUIRED','The front door unlocks. But the whole family is still inside.',()=>resetNeighborhood())}if(p.type==='ammo')ammo=Math.min(12,ammo+6)}}}
+function showDialog(title,text,btn){dialog=btn;document.getElementById('dialogTitle').textContent=title;document.getElementByText(document.getElementById('dialogText'),text);document.getElementById('dialog').style.display='block'}
+// Tiny text helper avoids innerHTML text injection
+function setText(el,text){el.textContent=text}setText(document.getElementById('dialogText'),'');
+function oldShowDialog(title,text,btn){dialog=btn;setText(document.getElementById('dialogTitle'),title);setText(document.getElementById('dialogText'),text);document.getElementById('dialog').style.display='block'}
+// Replace accidental helper calls with a robust implementation
+function showDialog(title,text,btn){dialog=btn;setText(document.getElementById('dialogTitle'),title);setText(document.getElementById('dialogText'),text);document.getElementById('dialog').style.display='block'}
+// (interact references showDialog and will now use this implementation)
+document.getElementById('dialogBtn').onclick=()=>{document.getElementById('dialog').style.display='none';if(dialog)dialog();dialog=null};
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';started=true;canvas.requestPointerLock?.()};
+function housePrompt(){let found=false;if(mode==='neighborhood')for(const h of houses)if(Math.hypot(player.x-h.x,player.y-h.y)<2.5)found=true;document.getElementById('prompt').style.display=found?'block':'none'}
+function update(dt){if(!started)return;move(dt);housePrompt();time+=dt*.035;if(time>=12)time=0;document.getElementById('clock').textContent='SAT '+String(Math.floor(time)).padStart(2,'0')+':'+String(Math.floor((time%1)*60)).padStart(2,'0')+' PM';
+for(const e of enemies){if(e.dead)continue;e.s+=dt;if(Math.hypot(e.x-player.x,e.y-player.y)<4.2){let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;let nx=e.x+dx/d*dt*.55,ny=e.y+dy/d*dt*.55;if(!boxHit(nx,e.y))e.x=nx;if(!boxHit(e.x,ny))e.y=ny;if(d<.55&&e.s>1){e.s=0;health-=8;document.getElementById('damage').style.opacity=.8;setTimeout(()=>document.getElementById('damage').style.opacity=0,120);if(health<=0){health=100;resetLevel(level)}}}}
+enemies=enemies.filter(e=>!e.dead);for(const p of pickups)if(!p.got&&p.type==='ammo'&&Math.hypot(player.x-p.x,player.y-p.y)<.7){p.got=true;ammo=Math.min(12,ammo+6)}
+document.getElementById('healthFill').style.width=health+'%';document.getElementById('ammoFill').style.width=(ammo/12*100)+'%';document.getElementById('ammoNum').textContent=String(ammo).padStart(2,'0');}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function projMap(cx,cy){let dx=cx-player.x,dy=cy-player.y,c=Math.cos(-player.a),s=Math.sin(-player.a),rx=dx*c-dy*s,rz=dx*s+dy*c;let near=.12;if(rz<near)return null;let sc=Math.min(W,H)*.58;return {x:W/2+rx/rz*sc,y:H*.56-rz*.015*H*(0.1+rz*.02),d:rz,scale:sc/rz}}
+function drawNeighborhood(){ctx.fillStyle='#77a069';ctx.fillRect(0,0,W,H);ctx.fillStyle='#b09d75';ctx.beginPath();ctx.moveTo(0,H*.66);ctx.lineTo(W,H*.66);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();ctx.fillStyle='#8f8366';ctx.fillRect(0,H*.73,W,H*.27);
+// road and cul-de-sac
+ctx.fillStyle='#454444';ctx.beginPath();ctx.moveTo(W*.38,H*.64);ctx.lineTo(W*.62,H*.64);ctx.lineTo(W*.72,H);ctx.lineTo(W*.28,H);ctx.fill();ctx.strokeStyle='#c8b96a';ctx.setLineDash([20,18]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W*.5,H*.66);ctx.lineTo(W*.5,H);ctx.stroke();ctx.setLineDash([]);
+for(let i=0;i<houses.length;i++){let h=houses[i];let p=projMap(h.x,h.y);if(p&&p.d<20){let s=Math.max(14,p.scale*.75);ctx.fillStyle=h.c;ctx.fillRect(p.x-s*.7,p.y-s*1.2,s*1.4,s*1.25);ctx.fillStyle=h.door;ctx.fillRect(p.x-s*.15,p.y-s*.15,s*.30,s*.3);ctx.fillStyle='#d9c56f';ctx.fillRect(p.x-s*.42,p.y-s*.82,s*.22,s*.22);ctx.fillRect(p.x+s*.20,p.y-s*.82,s*.22,s*.22);ctx.fillStyle='#b8aa89';ctx.beginPath();ctx.moveTo(p.x-s*.85,p.y-s*1.2);ctx.lineTo(p.x,p.y-s*1.78);ctx.lineTo(p.x+s*.85,p.y-s*1.2);ctx.fill();ctx.fillStyle='#201b16';ctx.font=`${Math.max(8,s*.11)}px Courier New`;ctx.textAlign='center';ctx.fillText(h.name,p.x,p.y+s*.32)}}
+// mailbox, trees
+for(let x=-9;x<10;x+=3){let p=projMap(x,-8.2);if(p&&p.d<18){ctx.fillStyle='#263e24';ctx.fillRect(p.x-3,p.y-p.scale*.45,6,p.scale*.45);ctx.fillStyle='#536d3a';ctx.beginPath();ctx.arc(p.x,p.y-p.scale*.58,p.scale*.28,0,7);ctx.fill()}}
+}
+function drawHouse(){ctx.fillStyle='#171310';ctx.fillRect(0,0,W,H);ctx.fillStyle='#2a211a';ctx.fillRect(0,H*.58,W,H*.42);ctx.fillStyle='#3a3025';ctx.fillRect(0,H*.58,W,8);
+// pseudo-3d rear/coridors
+ctx.fillStyle='#5a4a38';ctx.beginPath();ctx.moveTo(W*.5,H*.58);ctx.lineTo(W*.5,H*.58);ctx.lineTo(W*.16,H*.1);ctx.lineTo(W*.84,H*.1);ctx.fill();ctx.fillStyle='#241e18';ctx.beginPath();ctx.moveTo(W*.5,H*.58);ctx.lineTo(W*.16,H*.1);ctx.lineTo(0,0);ctx.lineTo(0,H);ctx.fill();ctx.beginPath();ctx.moveTo(W*.5,H*.58);ctx.lineTo(W*.84,H*.1);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.fill();
+ctx.strokeStyle='#756b53';ctx.lineWidth=2;for(let i=0;i<8;i++){let y=H*.58+i*i*7;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+for(const p of pickups){if(p.got)continue;let q=projMap(p.x,p.y);if(q&&q.d<15){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.sin(performance.now()/300)*.12);ctx.fillStyle=p.type==='key'?'#d9b52d':'#d8c58b';ctx.fillRect(-q.scale*.12,-q.scale*.12,q.scale*.24,q.scale*.24);ctx.restore()}}
+for(const e of enemies){if(e.dead)continue;let q=projMap(e.x,e.y);if(q&&q.d<15){let s=q.scale*.4;ctx.fillStyle=e.t==='neighbor'?'#c3a789':'#756d59';ctx.beginPath();ctx.ellipse(q.x,q.y-s*.8,s*.28,s*.55,0,0,7);ctx.fill();ctx.fillStyle='#d2c3a7';ctx.beginPath();ctx.arc(q.x,q.y-s*1.45,s*.22,0,7);ctx.fill();ctx.fillStyle='#7b1717';ctx.fillRect(q.x-s*.15,q.y-s*1.55,s*.07,s*.07);ctx.fillRect(q.x+s*.08,q.y-s*1.55,s*.07,s*.07)}}
+}
+function draw(){ctx.clearRect(0,0,W,H);if(mode==='neighborhood')drawNeighborhood();else drawHouse();}
+function loop(ts){let dt=Math.min(.033,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+// Mobile controls
+let touchX=0,touchY=0;const mt=document.getElementById('moveTouch');mt.addEventListener('touchmove',e=>{e.prevent.preventDefault?.();let t=e.touches[0],r=mt.getBoundingClientRect();touchX=(t.clientX-r.left-r.width/2)/r.width*2;touchY=(t.clientY-r.top-r.height/2)/r.height*2},{passive:false});mt.addEventListener('touchend',()=>{touchX=touchY=0});document.getElementById('fireTouch').addEventListener('touchstart',e=>{e.preventDefault();shoot()},{passive:false});let lookTouch=null;canvas.addEventListener('touchstart',e=>{if(e.touches.length&&e.target===canvas)lookTouch=e.touches[0].clientX},{passive:true});canvas.addEventListener('touchmove',e=>{if(lookTouch!==null){let x=e.touches[0].clientX;player.a+=(x-lookTouch)*.006;lookTouch=x}},{passive:true});setInterval(()=>{if(touchY||touchX){let speed=.028,forward=-touchY;let nx=Math.cos(player.a)*forward-touchX*.01,ny=Math.sin(player.a)*forward-touchX*.01;if(!boxHit(player.x+nx,player.y))player.x+=nx;if(!boxHit(player.x,player.y+ny))player.y+=ny}},16);
+})();
+</script>
+</body>
+</html>
